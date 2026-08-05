@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PNW Climate Week 2026 — Carbon Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --teal:#5FC9B4; --teal-dim:#54B8A5;
+    --dark-green:#00363A; --green:#0E7F6C; --bright-green:#17C6A5;
+    --pink:#FFAAA1; --peach:#F3684B; --red:#B7154B; --yellow:#E0E028;
+    --paper:#F4F1EC; --ink:#1E1E1E;
+    --font-display:'Poppins',sans-serif; --font-body:'Figtree',sans-serif; --font-mono:'JetBrains Mono',monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{height:100%;background:var(--teal);font-family:var(--font-body);overflow:hidden;}
+  .deck{width:100vw;height:100vh;position:relative;}
+  .slide{position:absolute;inset:0;display:none;flex-direction:column;padding:6.5vh 8vw;opacity:0;transition:opacity .45s ease;overflow:hidden;justify-content:center;}
+  .slide.active{display:flex;opacity:1;}
+  .slide::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.55;z-index:0;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");}
+  .slide>*{position:relative;z-index:2;}
+  .bg-teal{background:var(--teal);} .bg-paper{background:var(--paper);}
+  .tear-top{position:absolute!important;top:0;left:0;width:100%;height:15vh;z-index:1!important;pointer-events:none;}
+  .tear-top svg{width:100%;height:100%;display:block;}
+  .progress{position:fixed;top:0;left:0;height:4px;background:var(--peach);z-index:100;transition:width .4s ease;}
+  .slide-num{position:fixed;bottom:2.4vh;right:4vw;font-weight:600;font-size:12px;color:var(--dark-green);opacity:.45;z-index:100;letter-spacing:1px;}
+  .hint{position:fixed;bottom:2.4vh;left:50%;transform:translateX(-50%);font-size:11px;color:var(--dark-green);opacity:.3;z-index:100;}
+  .pnw-mark{font-family:var(--font-display);font-weight:800;font-size:clamp(18px,2.1vw,27px);color:var(--dark-green);letter-spacing:-.02em;line-height:.9;}
+  .pnw-mark span{display:block;font-size:.48em;letter-spacing:2.5px;margin-top:2px;}
+  .eyebrow{font-family:var(--font-display);font-weight:700;font-size:clamp(11px,1.05vw,14px);letter-spacing:2px;text-transform:uppercase;color:var(--green);margin-bottom:2vh;}
+  h1,h2{font-family:var(--font-display);font-weight:800;color:var(--dark-green);letter-spacing:-.02em;}
+  h1{line-height:1.03;} h2{line-height:1.1;}
+  p{color:var(--dark-green);line-height:1.5;}
+  .pill{display:inline-block;background:var(--pink);color:var(--dark-green);border:2.5px solid var(--peach);font-family:var(--font-display);font-weight:700;font-size:clamp(11px,1.05vw,14px);letter-spacing:1.5px;text-transform:uppercase;padding:8px 22px;border-radius:44px;transform:rotate(3deg);box-shadow:0 3px 10px rgba(0,54,58,.14);}
+  .swash{position:relative;display:inline-block;}
+  .swash::before{content:"";position:absolute;left:-10px;right:-10px;top:6%;bottom:6%;background:var(--yellow);z-index:-1;transform:rotate(-1.2deg);border-radius:3px 12px 5px 10px;}
+  .lockup{font-family:var(--font-display);font-weight:800;color:var(--dark-green);text-transform:uppercase;letter-spacing:.01em;line-height:1.05;}
+  .lockup .alt{color:var(--green);}
+  .terminal{background:var(--dark-green);border-radius:14px;box-shadow:0 10px 28px rgba(0,54,58,.28);overflow:hidden;transform:rotate(-1deg);max-width:900px;}
+  .terminal .bar{display:flex;gap:7px;padding:11px 16px;background:rgba(255,255,255,.06);}
+  .terminal .dot{width:11px;height:11px;border-radius:50%;}
+  .terminal .dot:nth-child(1){background:var(--peach);} .terminal .dot:nth-child(2){background:var(--yellow);} .terminal .dot:nth-child(3){background:var(--bright-green);}
+  .terminal .body{padding:2.2vh 2vw;display:flex;flex-direction:column;gap:1.5vh;}
+  .term-row{display:flex;gap:16px;align-items:baseline;flex-wrap:wrap;}
+  .term-row .line{font-family:var(--font-mono);font-size:clamp(11px,1.2vw,15px);color:#DFF6EF;line-height:1.5;}
+  .term-row .line::before{content:"> ";color:var(--bright-green);font-weight:700;}
+  .term-row .note{font-family:var(--font-body);font-size:clamp(10px,1vw,12px);color:var(--yellow);opacity:.85;font-style:italic;}
+  .bubble{background:#FFFFFF;border:2px solid var(--dark-green);border-radius:16px;padding:1.8vh 1.5vw;font-family:var(--font-mono);font-size:clamp(11px,1.1vw,14px);color:var(--dark-green);line-height:1.45;position:relative;box-shadow:3px 4px 0 rgba(0,54,58,.18);max-width:400px;}
+  .bubble::after{content:"";position:absolute;bottom:-12px;left:34px;width:18px;height:18px;background:#fff;border-right:2px solid var(--dark-green);border-bottom:2px solid var(--dark-green);transform:rotate(45deg);}
+  .bubble.r1{transform:rotate(-1.4deg);} .bubble.r2{transform:rotate(1.6deg);}
+  .bubble-note{font-family:var(--font-body);font-size:clamp(10px,1vw,12px);color:var(--dark-green);opacity:.65;font-style:italic;margin-top:1.6vh;max-width:400px;}
+  .hand-arrow{width:clamp(80px,10vw,150px);height:auto;}
+  .polaroid{background:#fff;padding:14px 14px 18px;box-shadow:0 12px 30px rgba(0,54,58,.22);transform:rotate(2deg);border-radius:4px;position:relative;}
+  .polaroid .clip{position:absolute;top:-30px;left:50%;transform:translateX(-50%);}
+  .polaroid .inner{background:var(--teal);border-radius:3px;padding:4vh 3vw;text-align:center;}
+  .polaroid .cap{font-family:var(--font-display);font-weight:700;color:var(--dark-green);font-size:clamp(13px,1.3vw,17px);margin-top:12px;text-align:center;}
+  .cta-btn{display:inline-block;margin-top:2.4vh;background:var(--dark-green);color:var(--paper);font-family:var(--font-display);font-weight:700;font-size:clamp(13px,1.3vw,17px);padding:12px 28px;border-radius:40px;text-decoration:none;box-shadow:0 6px 0 var(--peach);transition:transform .15s ease;}
+  .cta-btn:hover{transform:translateY(2px);box-shadow:0 4px 0 var(--peach);}
+
+  /* 1 title */
+  #s1 .toprow{display:flex;justify-content:space-between;align-items:flex-start;position:absolute;top:6vh;left:8vw;right:8vw;}
+  #s1 h1{font-size:clamp(36px,6.2vw,92px);margin-top:2vh;}
+  #s1 .yr{color:var(--paper);text-shadow:0 2px 0 rgba(0,54,58,.15);}
+  #s1 .datebar .swash{font-family:var(--font-display);font-weight:700;color:var(--dark-green);font-size:clamp(14px,1.6vw,21px);padding:2px 6px;}
+  #s1 .name-lockup{position:absolute;bottom:8vh;left:8vw;font-size:clamp(16px,2vw,28px);}
+
+  /* 2 scope */
+  #s2 .stat-row{display:flex;gap:4.4vw;margin-top:3.5vh;flex-wrap:wrap;}
+  #s2 .stat .n{font-family:var(--font-display);font-weight:800;font-size:clamp(32px,4.6vw,64px);color:var(--green);line-height:1;}
+  #s2 .stat .l{font-size:clamp(10px,.9vw,12px);color:var(--dark-green);text-transform:uppercase;letter-spacing:1.2px;margin-top:.8vh;font-weight:600;opacity:.75;}
+  #s2 .objective{margin-top:3.6vh;font-size:clamp(14px,1.5vw,18px);max-width:900px;font-weight:500;line-height:1.5;background:rgba(255,255,255,.5);border-left:4px solid var(--peach);padding:1.8vh 1.6vw;border-radius:0 10px 10px 0;}
+  #s2 .objective b{color:var(--peach);}
+
+  /* 3 goals */
+  .mission-list{list-style:none;margin-top:3.2vh;display:flex;flex-direction:column;gap:2vh;max-width:960px;}
+  .mission-list li{display:flex;align-items:flex-start;gap:20px;font-size:clamp(14px,1.7vw,21px);color:var(--dark-green);line-height:1.35;}
+  .mission-list .idx{font-family:var(--font-display);color:var(--dark-green);background:var(--pink);border:2px solid var(--peach);width:2em;height:2em;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;font-size:clamp(12px,1.2vw,16px);transform:rotate(-4deg);}
+  .mission-list b{font-weight:700;}
+
+  /* tools */
+  .tools-row{display:flex;gap:2vw;margin-top:3.6vh;flex-wrap:wrap;}
+  .tool{flex:1;min-width:180px;background:var(--paper);border:2px solid var(--dark-green);border-radius:16px;padding:2.4vh 1.7vw;cursor:pointer;transition:transform .2s ease;box-shadow:4px 5px 0 rgba(0,54,58,.2);}
+  .tool:nth-child(odd){transform:rotate(-1deg);} .tool:nth-child(even){transform:rotate(1.2deg);}
+  .tool:hover{transform:rotate(0deg) translateY(-4px);}
+  .tool.open{background:#fff;border-color:var(--peach);box-shadow:4px 5px 0 rgba(243,104,75,.35);}
+  .tool .tname{font-family:var(--font-display);font-size:clamp(15px,1.7vw,23px);color:var(--dark-green);font-weight:700;}
+  .tool .trole{font-size:clamp(10px,1vw,12px);color:var(--green);text-transform:uppercase;letter-spacing:1px;font-weight:700;margin-top:.4vh;}
+  .tool.open .trole{color:var(--peach);}
+  .tool .texpl{font-size:clamp(11px,1.2vw,14px);color:var(--dark-green);line-height:1.4;margin-top:0;max-height:0;overflow:hidden;opacity:0;transition:max-height .35s ease,opacity .3s ease,margin-top .35s ease;}
+  .tool.open .texpl{max-height:220px;opacity:1;margin-top:1.5vh;}
+  .tap-hint{margin-top:2.4vh;font-size:clamp(11px,1.1vw,14px);color:var(--dark-green);opacity:.6;font-style:italic;}
+
+  /* demo */
+  #s5 .demo-row{display:flex;align-items:center;gap:4vw;margin-top:1.6vh;flex-wrap:wrap;}
+  #s5 .lockup{font-size:clamp(20px,2.7vw,38px);max-width:420px;}
+
+  /* journey */
+  .journey-steps{display:flex;flex-direction:column;gap:2vh;max-width:960px;margin-top:3.4vh;}
+  .jstep{display:grid;grid-template-columns:44px 1fr;gap:20px;align-items:start;}
+  .jstep .num{font-family:var(--font-display);font-weight:800;font-size:clamp(18px,2vw,28px);color:var(--pink);-webkit-text-stroke:1.5px var(--dark-green);}
+  .jstep .body h3{font-family:var(--font-display);font-size:clamp(15px,1.7vw,21px);color:var(--dark-green);font-weight:700;margin-bottom:.4vh;}
+  .jstep .body p{font-size:clamp(12px,1.3vw,16px);}
+  .jstep.teaser{border-left:3px dashed var(--peach);padding-left:16px;margin-left:2px;}
+  .jprompt{font-family:var(--font-mono);font-size:clamp(11px,1.15vw,14px);color:var(--dark-green);background:rgba(255,255,255,.55);border:1.5px solid var(--dark-green);border-radius:8px;padding:.8vh 1vw;margin-top:.8vh;display:inline-block;}
+  .jprompt::before{content:"> ";color:var(--peach);font-weight:700;}
+
+
+  /* complex/travel */
+  .complex-grid{display:grid;grid-template-columns:1fr 1fr;gap:2.4vh 3vw;margin-top:3.4vh;max-width:1080px;}
+  .cx{background:var(--paper);border:2px solid var(--dark-green);border-radius:14px;padding:2vh 1.6vw;box-shadow:4px 5px 0 rgba(0,54,58,.18);}
+  .cx:nth-child(odd){transform:rotate(-.7deg);} .cx:nth-child(even){transform:rotate(.7deg);}
+  .cx h3{font-family:var(--font-display);font-weight:700;color:var(--dark-green);font-size:clamp(14px,1.55vw,19px);margin-bottom:.7vh;}
+  .cx p{font-size:clamp(12px,1.2vw,15px);}
+  .cx.fail{border-color:var(--peach);}
+  .cx.fail h3{color:var(--peach);}
+
+  /* tips click-through */
+  .tips-stage{margin-top:3.2vh;max-width:1000px;min-height:26vh;}
+  .tip-card{display:none;}
+  .tip-card.show{display:block;}
+  .tip-card .tiptitle{font-family:var(--font-display);font-weight:700;color:var(--dark-green);font-size:clamp(18px,2.4vw,32px);margin-bottom:2vh;}
+  .tip-fixrow{display:flex;gap:3vw;flex-wrap:wrap;}
+  .tip-fixrow .side{flex:1;min-width:260px;background:var(--paper);border:2px solid var(--dark-green);border-radius:14px;padding:2.2vh 1.6vw;box-shadow:4px 5px 0 rgba(0,54,58,.16);}
+  .tip-fixrow .side.what{border-color:var(--red);}
+  .tip-fixrow .side.what .lbl{color:var(--red);}
+  .tip-fixrow .side.fix .lbl{color:var(--green);}
+  .tip-fixrow .lbl{font-family:var(--font-display);font-weight:700;font-size:clamp(11px,1.1vw,13px);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:1vh;}
+  .tip-fixrow p{font-size:clamp(13px,1.35vw,16px);}
+  .tip-progress{display:flex;gap:8px;margin-top:3vh;}
+  .tip-dot{width:10px;height:10px;border-radius:50%;background:rgba(0,54,58,.2);}
+  .tip-dot.done{background:var(--dark-green);}
+  .tip-advance{margin-top:2vh;font-size:clamp(11px,1.1vw,14px);color:var(--dark-green);opacity:.55;font-style:italic;}
+
+  /* prompts + roles */
+  #s9 .stack{display:flex;flex-direction:column;gap:2.6vh;}
+  #s9 .roles-row{display:flex;gap:3vw;flex-wrap:wrap;margin-top:1vh;}
+
+  /* final links */
+  .links-row{display:flex;gap:2vw;margin-top:4vh;flex-wrap:wrap;}
+  .linkcard{flex:1;min-width:220px;background:#fff;border:2px solid var(--dark-green);border-radius:16px;padding:2.6vh 1.8vw;box-shadow:4px 5px 0 rgba(0,54,58,.18);text-decoration:none;display:block;transition:transform .15s ease;}
+  .linkcard:hover{transform:translateY(-4px);}
+  .linkcard:nth-child(1){transform:rotate(-1deg);} .linkcard:nth-child(2){transform:rotate(.9deg);} .linkcard:nth-child(3){transform:rotate(-.6deg);}
+  .linkcard .lname{font-family:var(--font-display);font-weight:700;color:var(--dark-green);font-size:clamp(15px,1.6vw,20px);}
+  .linkcard .lurl{font-family:var(--font-mono);font-size:clamp(10px,1vw,12px);color:var(--green);margin-top:1vh;word-break:break-all;}
+  .linkcard.placeholder{border-style:dashed;border-color:var(--peach);}
+  .linkcard.placeholder .lurl{color:var(--peach);}
+
+  @media (max-width:760px){
+    .slide{padding:5vh 6vw;} .complex-grid,.tools-row,#s5 .demo-row,.links-row{grid-template-columns:1fr;flex-direction:column;}
+    .tip-fixrow{flex-direction:column;}
+  }
+  @media (prefers-reduced-motion:reduce){.slide,.progress,.tool{transition:none;}}
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="deck" id="deck">
+
+  <!-- 1 TITLE -->
+  <section class="slide active bg-teal" id="s1">
+    <div class="toprow">
+      <div class="pnw-mark">PNW&#127794;<span>CLIMATE WEEK</span></div>
+      <span class="pill">Vancouver BC &#127809;</span>
+    </div>
+    <div style="margin-top:-4vh;">
+      <div class="eyebrow">University of British Columbia &middot; Claude for Climate Ideas Jam</div>
+      <h1>Measuring the footprint<br>of <span class="yr">PNW Climate Week.</span></h1>
+      <div class="datebar" style="margin-top:3vh;"><span class="swash">A carbon calculator, built with Claude &middot; 2026</span></div>
+    </div>
+    <div class="name-lockup lockup">Menka <span class="alt">Ahlawat</span></div>
+  </section>
+
+  <!-- 2 SCOPE -->
+  <section class="slide bg-paper" id="s2">
+    <div class="tear-top"><svg viewBox="0 0 1440 160" preserveAspectRatio="none"><path fill="#5FC9B4" d="M0,0 L1440,0 L1440,70 C1350,88 1290,60 1200,76 C1110,92 1060,62 970,78 C880,94 835,64 745,80 C665,94 615,62 535,78 C455,92 410,62 345,76 C275,90 230,58 160,74 C95,88 50,58 0,74 Z"/></svg></div>
+    <div style="margin-top:5vh;">
+      <div class="eyebrow">Scope</div>
+      <h2 style="font-size:clamp(24px,3.4vw,46px);max-width:1000px;">What we're actually <span class="swash">measuring</span>.</h2>
+      <div class="stat-row">
+        <div class="stat"><div class="n">5,700</div><div class="l">Attendees</div></div>
+        <div class="stat"><div class="n">6</div><div class="l">Cities</div></div>
+        <div class="stat"><div class="n">3</div><div class="l">WA &middot; OR &middot; BC</div></div>
+        <div class="stat"><div class="n">5</div><div class="l">Emission categories</div></div>
+      </div>
+      <div class="objective"><b>The objective:</b> event organizers fill in the form after their event &mdash; which means collecting travel data from attendees.</div>
+    </div>
+  </section>
+
+  <!-- 3 GOALS -->
+  <section class="slide bg-teal" id="s3">
+    <div class="eyebrow">Why build it</div>
+    <h2 style="font-size:clamp(25px,3.5vw,48px);">Our <span class="swash">goals</span>.</h2>
+    <ul class="mission-list">
+      <li><span class="idx">1</span><span>Build a <b>baseline</b> &mdash; collect data and understand our emissions picture.</span></li>
+      <li><span class="idx">2</span><span>Assess <b>data quality</b> and make collection better every cycle.</span></li>
+      <li><span class="idx">3</span><span>Grow an <b>inventory of sustainable vendors and practices</b> other cities can reuse.</span></li>
+      <li><span class="idx">4</span><span>Keep it <b>frictionless for organizers</b> &mdash; volunteers, not analysts.</span></li>
+    </ul>
+  </section>
+
+  <!-- 4 TOOLS (moved up) -->
+  <section class="slide bg-teal" id="s4">
+    <div class="eyebrow">How it's built</div>
+    <h2 style="font-size:clamp(23px,3.1vw,42px);">Four tools did the <span class="swash">heavy lifting</span>.</h2>
+    <div class="tools-row">
+      <div class="tool" onclick="toggleTool(this)">
+        <div class="tname">Claude Code</div><div class="trole">The builder</div>
+        <div class="texpl">An AI assistant that writes and edits the actual code, in a terminal window. You describe what you want in plain English; it builds it.</div>
+      </div>
+      <div class="tool" onclick="toggleTool(this)">
+        <div class="tname">Neon</div><div class="trole">The memory</div>
+        <div class="texpl">A database in the cloud. It's where every event's data gets stored so it doesn't disappear when you close the page.</div>
+      </div>
+      <div class="tool" onclick="toggleTool(this)">
+        <div class="tname">GitHub</div><div class="trole">The save history</div>
+        <div class="texpl">Keeps every version of the code, like a time machine. If something breaks, you can roll back to what worked.</div>
+      </div>
+      <div class="tool" onclick="toggleTool(this)">
+        <div class="tname">Vercel</div><div class="trole">The front door</div>
+        <div class="texpl">Puts the calculator on the internet at a real web link, so anyone can open it in a browser.</div>
+      </div>
+    </div>
+    <div class="tap-hint">Tap each tool to see what it does &rarr;</div>
+  </section>
+
+  <!-- 5 JOURNEY (moved up) -->
+  <section class="slide bg-teal" id="s5">
+    <div class="eyebrow">The build</div>
+    <h2 style="font-size:clamp(23px,3.1vw,42px);">From one prompt to a <span class="swash">real model</span>.</h2>
+    <div class="journey-steps">
+      <div class="jstep"><span class="num">1</span><div class="body"><h3>Single prompt</h3><div class="jprompt">make me a co2e calculator with the following scope</div></div></div>
+      <div class="jstep"><span class="num">2</span><div class="body"><h3>Automation</h3><div class="jprompt">can we make it easy for them to fill by importing from luma?</div></div></div>
+      <div class="jstep"><span class="num">3</span><div class="body"><h3>EPA-grade refinement</h3><div class="jprompt">use the following sources</div></div></div>
+      <div class="jstep"><span class="num">4</span><div class="body"><h3>Team discussions</h3>
+        <div class="jprompt">let's not put in ratings publicly as they will be discouraging</div>
+        <div class="jprompt">let's build a private dashboard to assess emissions and protect individual data</div>
+        <div class="jprompt">allow EOs to review before sending</div>
+        <div class="jprompt">let's add a storytelling element</div>
+      </div></div>
+    </div>
+    <p style="margin-top:2.6vh;font-size:clamp(12px,1.3vw,15px);opacity:.75;">Travel took the most time of all &mdash; see next.</p>
+  </section>
+
+  <!-- 6 DEMO (moved, real link) -->
+  <section class="slide bg-paper" id="s6">
+    <div class="tear-top"><svg viewBox="0 0 1440 160" preserveAspectRatio="none"><path fill="#5FC9B4" d="M0,0 L1440,0 L1440,70 C1350,88 1290,60 1200,76 C1110,92 1060,62 970,78 C880,94 835,64 745,80 C665,94 615,62 535,78 C455,92 410,62 345,76 C275,90 230,58 160,74 C95,88 50,58 0,74 Z"/></svg></div>
+    <div style="margin-top:5vh;">
+      <div class="eyebrow">Live demo</div>
+      <div class="demo-row">
+        <div>
+          <div class="lockup">Let's open<br>the <span class="alt">calculator!</span></div>
+          <a class="cta-btn" href="https://pnwcw-sustainabilitytracker.vercel.app/" target="_blank" rel="noopener">Open the live tool &rarr;</a>
+          <svg class="hand-arrow" viewBox="0 0 160 90" fill="none" style="margin-top:2vh;display:block;"><path d="M8 74 C 40 80, 90 60, 128 28" stroke="#00363A" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M104 22 L134 22 L128 50" stroke="#00363A" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+        </div>
+        <div class="polaroid">
+          <svg class="clip" width="52" height="52" viewBox="0 0 52 52" fill="none"><circle cx="26" cy="16" r="10" stroke="#8A8A8A" stroke-width="4"/><path d="M16 22 L12 44 M36 22 L40 44 M12 44 L40 44" stroke="#8A8A8A" stroke-width="4" stroke-linecap="round"/></svg>
+          <div class="inner">
+            <div style="font-size:clamp(30px,3.6vw,52px);">&#127757;</div>
+            <div style="font-family:var(--font-display);font-weight:700;color:var(--dark-green);font-size:clamp(15px,1.6vw,21px);margin-top:1vh;">Live tool</div>
+          </div>
+          <div class="cap">pnwcw-sustainabilitytracker.vercel.app</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 COMPLEX / TRAVEL -->
+  <section class="slide bg-paper" id="s7">
+    <div class="tear-top"><svg viewBox="0 0 1440 160" preserveAspectRatio="none"><path fill="#5FC9B4" d="M0,0 L1440,0 L1440,70 C1350,88 1290,60 1200,76 C1110,92 1060,62 970,78 C880,94 835,64 745,80 C665,94 615,62 535,78 C455,92 410,62 345,76 C275,90 230,58 160,74 C95,88 50,58 0,74 Z"/></svg></div>
+    <div style="margin-top:5vh;">
+      <div class="eyebrow">Where it got complex</div>
+      <h2 style="font-size:clamp(24px,3.3vw,44px);">The travel section, <span class="swash">unpacked</span>.</h2>
+      <div class="complex-grid">
+        <div class="cx"><h3>Long vs short distance</h3><p>Had to define a threshold and measure them separately &mdash; a flight and a bike ride can't share one factor.</p></div>
+        <div class="cx"><h3>Which emission factor, for what</h3><p>Different transit modes, different regions (BC vs WA/OR), different grids. Every mode needed its own source.</p></div>
+        <div class="cx fail"><h3>The API was supposed to help</h3><p>Tried pulling attendee data straight from Luma automatically. It failed &mdash; permissions issue we didn't see coming.</p></div>
+        <div class="cx"><h3>The workaround: .csv</h3><p>Fell back to manual CSV exports from Luma. Less elegant, fully reliable.</p></div>
+        <div class="cx fail" style="grid-column:1 / -1;"><h3>Accounting for skewed data</h3><p>What happens if someone doesn't submit, isn't checked in, or just chooses wrong? What counts as "local"? How do you override a wrong zip code, or a local attendee who accidentally selects long-distance travel?</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 TIPS (click through) -->
+  <section class="slide bg-teal" id="s8">
+    <div class="eyebrow">What I learned working with Claude</div>
+    <h2 style="font-size:clamp(23px,3.1vw,42px);">Four things to <span class="swash">watch for</span>.</h2>
+    <div class="tips-stage" id="tipsStage">
+      <div class="tip-card show" data-i="0">
+        <div class="tiptitle">1. It makes confident assumptions</div>
+        <div class="tip-fixrow">
+          <div class="side what"><div class="lbl">What happened</div><p>Mapped zip codes by the first 3 characters to a province &mdash; broke local travel. Pulled in California cities we don't even have.</p></div>
+          <div class="side fix"><div class="lbl">Fix</div><p>Test with data &amp; examples &middot; ask it to explain the logic &middot; remove assumptions</p></div>
+        </div>
+      </div>
+      <div class="tip-card" data-i="1">
+        <div class="tiptitle">2. Test the edge cases yourself</div>
+        <div class="tip-fixrow">
+          <div class="side what"><div class="lbl">What happened</div><p>"Only count checked-in guests" quietly treated events with no check-in as zero attendees &mdash; instead of the 60% default.</p></div>
+          <div class="side fix"><div class="lbl">Fix</div><p>Test every path, especially the empty one.</p></div>
+        </div>
+      </div>
+      <div class="tip-card" data-i="2">
+        <div class="tiptitle">3. Verify tool access early</div>
+        <div class="tip-fixrow">
+          <div class="side what"><div class="lbl">What happened</div><p>The paid Luma API only returns guests to the owner, not co-managers. Found out mid-build.</p></div>
+          <div class="side fix"><div class="lbl">Fix</div><p>Confirm permissions before you design around a data source.</p></div>
+        </div>
+      </div>
+      <div class="tip-card" data-i="3">
+        <div class="tiptitle">4. You will forget your own decisions</div>
+        <div class="tip-fixrow">
+          <div class="side what"><div class="lbl">What happened</div><p>Dozens of factor and logic calls &mdash; easy to lose track of why.</p></div>
+          <div class="side fix"><div class="lbl">Fix</div><p>Keep a decisions log, a dev log, and a user guide as you go.</p></div>
+        </div>
+      </div>
+    </div>
+    <div class="tip-progress" id="tipProgress"></div>
+    <div class="tip-advance" id="tipAdvance">Click anywhere to reveal the next one &rarr;</div>
+  </section>
+
+  <!-- 9 LINKS / CLOSE (was 10) -->
+  <section class="slide bg-teal" id="s9">
+    <div class="eyebrow">The paper trail</div>
+    <h2 style="font-size:clamp(24px,3.4vw,48px);max-width:1000px;">You will forget the decisions<br>you're making. So <span class="swash">write them down</span>.</h2>
+    <div class="links-row">
+      <a class="linkcard placeholder" href="#" onclick="return false;">
+        <div class="lname">Decisions log</div>
+        <div class="lurl">add your link here</div>
+      </a>
+      <a class="linkcard" href="https://claude.ai/code/artifact/2df7ba44-c5fb-41dc-9a69-7e4df93c9462" target="_blank" rel="noopener">
+        <div class="lname">Development log</div>
+        <div class="lurl">claude.ai/code/artifact/2df7ba44&hellip;</div>
+      </a>
+      <a class="linkcard" href="https://pnwcw-sustainabilitytracker.vercel.app/calculator-logic.html" target="_blank" rel="noopener">
+        <div class="lname">User guide</div>
+        <div class="lurl">pnwcw-sustainabilitytracker.vercel.app/calculator-logic.html</div>
+      </a>
+    </div>
+  </section>
+
+  <!-- 10 ROLE PROMPTS (was 9, trimmed to roles only) -->
+  <section class="slide bg-paper" id="s10">
+    <div class="tear-top"><svg viewBox="0 0 1440 160" preserveAspectRatio="none"><path fill="#5FC9B4" d="M0,0 L1440,0 L1440,70 C1350,88 1290,60 1200,76 C1110,92 1060,62 970,78 C880,94 835,64 745,80 C665,94 615,62 535,78 C455,92 410,62 345,76 C275,90 230,58 160,74 C95,88 50,58 0,74 Z"/></svg></div>
+    <div style="margin-top:5vh;">
+      <div class="eyebrow">One more trick</div>
+      <h2 style="font-size:clamp(22px,3vw,42px);margin-bottom:2vh;">Give it a <span class="swash">role</span>.</h2>
+      <div class="roles-row">
+        <div>
+          <div class="bubble r1">behave like an actual software developer&hellip; run tests and confirm</div>
+          <div class="bubble-note">use before you trust anything it just built</div>
+        </div>
+        <div>
+          <div class="bubble r2">now, step back into the role of a tester and tell me if this code is running properly.</div>
+          <div class="bubble-note">use after a build phase, before you trust it</div>
+        </div>
+        <div>
+          <div class="bubble r1">act as an event organizer filling out this form for the first time.</div>
+          <div class="bubble-note">use to catch confusing or clunky steps</div>
+        </div>
+        <div>
+          <div class="bubble r2">you are an environmental auditor. give me your review.</div>
+          <div class="bubble-note">use before you present or ship the numbers</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11 CLOSE -->
+  <section class="slide bg-teal" id="s11">
+    <div class="eyebrow">Last thing</div>
+    <h2 style="font-size:clamp(26px,3.8vw,54px);max-width:900px;">Reiteration means you can<br><span class="swash">learn, grow, and fix</span> your mistakes.</h2>
+  </section>
+
+</div>
+<div class="slide-num" id="slideNum">01 / 11</div>
+<div class="hint">&larr; &rarr; to navigate</div>
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  let cur = 0;
+  const progress = document.getElementById('progress');
+  const slideNum = document.getElementById('slideNum');
+  function pad(n){return String(n).padStart(2,'0');}
+
+  // tips click-through state
+  let tipIndex = 1; // number of tips currently shown (1..4)
+  function renderTips(){
+    document.querySelectorAll('#tipsStage .tip-card').forEach(c=>{
+      c.classList.toggle('show', parseInt(c.dataset.i) < tipIndex);
+    });
+    const prog = document.getElementById('tipProgress');
+    prog.innerHTML = '';
+    for(let i=0;i<4;i++){
+      const d = document.createElement('span');
+      d.className = 'tip-dot' + (i < tipIndex ? ' done' : '');
+      prog.appendChild(d);
+    }
+    document.getElementById('tipAdvance').style.display = tipIndex>=4 ? 'none':'block';
+  }
+  // show only latest one at a time per request ("come 1 by 1") -> reveal replaces previous
+  function renderTipsSingle(){
+    document.querySelectorAll('#tipsStage .tip-card').forEach(c=>{
+      c.classList.toggle('show', parseInt(c.dataset.i) === (tipIndex-1));
+    });
+    const prog = document.getElementById('tipProgress');
+    prog.innerHTML = '';
+    for(let i=0;i<4;i++){
+      const d = document.createElement('span');
+      d.className = 'tip-dot' + (i < tipIndex ? ' done' : '');
+      prog.appendChild(d);
+    }
+    document.getElementById('tipAdvance').style.display = tipIndex>=4 ? 'none':'block';
+  }
+  renderTipsSingle();
+
+  function show(i){
+    slides[cur].classList.remove('active');
+    cur = Math.max(0, Math.min(slides.length-1, i));
+    slides[cur].classList.add('active');
+    progress.style.width = ((cur+1)/slides.length*100)+'%';
+    slideNum.textContent = pad(cur+1)+' / '+pad(slides.length);
+    if(slides[cur].id !== 's8'){ tipIndex = 1; renderTipsSingle(); }
+  }
+  function next(){show(cur+1);} function prev(){show(cur-1);}
+  function toggleTool(el){ el.classList.toggle('open'); event.stopPropagation(); }
+
+  document.addEventListener('keydown',e=>{
+    if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){
+      e.preventDefault();
+      if(slides[cur].id==='s8' && tipIndex<4){ tipIndex++; renderTipsSingle(); }
+      else next();
+    }
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();prev();}
+    else if(e.key==='Home'){show(0);} else if(e.key==='End'){show(slides.length-1);}
+  });
+
+  document.getElementById('deck').addEventListener('click',e=>{
+    if(slides[cur].id==='s8'){
+      if(tipIndex<4){ tipIndex++; renderTipsSingle(); return; }
+      // all shown: normal nav
+    }
+    if(e.target.closest('a')) return; // don't hijack link clicks
+    if(e.target.closest('.tool')) return; // don't hijack tool card clicks
+    const x = e.clientX / window.innerWidth;
+    if(x>0.5) next(); else prev();
+  });
+
+  let tx=0;
+  document.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;},{passive:true});
+  document.addEventListener('touchend',e=>{
+    const dx=e.changedTouches[0].clientX-tx; if(Math.abs(dx)>50){dx<0?next():prev();}
+  },{passive:true});
+
+  progress.style.width = (1/slides.length*100)+'%';
+</script>
+</body>
+</html>
